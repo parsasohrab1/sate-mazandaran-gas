@@ -1,0 +1,36 @@
+# Sources consumed by scripts/download_data.py
+# Catalog entries are leads; verify each dataset version's license before use.
+sources:
+  riawelc:
+    kind: manual
+    license: "CC BY 4.0 for the dataset-introduction article; verify dataset redistribution and attribution terms"
+    url: "https://github.com/stefyste/RIAWELC"
+    paper_url: "https://doi.org/10.53375/ijecer.2023.320"
+    note: "24,407 grayscale 224x224 radiographic patches; four labels: lack_of_penetration, porosity, crack, no_defect. Classification benchmark, not localization ground truth."
+  roboflow:
+    kind: roboflow
+    license: "CC BY 4.0 as currently listed in project documentation; re-check the selected version"
+    url: "https://universe.roboflow.com/xray-dui1c/weld-defect-detection-yf4kg"
+    workspace: "xray-dui1c"
+    project: "weld-defect-detection-yf4kg"
+    version: 1
+    note: "Requires ROBOFLOW_API_KEY. Inspect export format, labels, and license for the exact version before training."
+  mendeley_weld_identification:
+    kind: manual
+    license: "CC BY as listed in project documentation; verify on the landing page"
+    url: "https://www.mendeley.com/catalogue/f920550a-65ca-36fe-82e5-28dc4b93f821"
+    note: "Manual download; record exact version and license evidence."
+  huggingface_weld_defect:
+    kind: manual
+    license: "Dataset-card dependent; not presumed commercial"
+    url: "https://huggingface.co/datasets/admin1523/Weld-defect-detection-datasets"
+    note: "Manual review of dataset card and class mapping required before use."
+  gdxray:
+    kind: manual
+    license: "Verify upstream terms; no commercial-use assumption"
+    url: "https://github.com/computervision-xray-testing/GDXray"
+    note: "Small weld subset; requires crop/annotation and modality-specific evaluation."
+  sate_mazandaran_gas:
+    kind: manual
+    license: "Confidential; governed by written customer data-sharing agreement"
+    note: "Not downloadable from public sources. Customer supplies authorized radiographs and NDT reports through approved secure transfer."

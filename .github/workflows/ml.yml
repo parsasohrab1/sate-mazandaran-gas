@@ -92,7 +92,9 @@ jobs:
           cfg["acceptance"]["min_precision_no_defect"] = 0.10
           pathlib.Path("configs/eval_ci.yaml").write_text(yaml.dump(cfg, allow_unicode=True), encoding="utf-8")
           PY
-          python -m weld_defect.cli evaluate --config configs/eval_ci.yaml
+          # CI validates that evaluation executes and loads the trained checkpoint.
+          # Synthetic smoke data are not a basis for the BRS field-quality acceptance gates.
+          python -m weld_defect.cli evaluate --config configs/eval_ci.yaml --report-only
 
       - name: Serve smoke test
         run: |
