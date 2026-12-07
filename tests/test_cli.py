@@ -81,3 +81,41 @@ def test_main_evaluate_dispatches(monkeypatch):
     monkeypatch.setattr("sys.argv", ["weld_defect", "evaluate", "--config", "configs/eval.yaml"])
     ret = main()
     assert ret == 0
+
+
+def test_parser_evaluate_report_only_flag():
+    parser = build_parser()
+    args = parser.parse_args(["evaluate", "--report-only"])
+    assert args.report_only is True
+
+
+def test_evaluate_report_only_does_not_hide_missing_checkpoint(monkeypatch):
+    import weld_defect.evaluate as eval_mod
+    import weld_defect.cli as cli_mod
+
+    monkeypatch.setattr(
+        eval_mod,
+        "evaluate",
+        lambda config_path: {
+            "metrics": {"model_loaded": False},
+            "acceptance": {"pass": False, "checks": {}},
+        },
+    )
+    args = cli_mod.build_parser().parse_args(["evaluate", "--report-only"])
+    assert cli_mod._cmd_evaluate(args) == 2
+
+
+def test_evaluate_report_only_records_failed_quality_gate_without_failing_smoke(monkeypatch):
+    import weld_defect.evaluate as eval_mod
+    import weld_defect.cli as cli_mod
+
+    monkeypatch.setattr(
+        eval_mod,
+        "evaluate",
+        lambda config_path: {
+            "metrics": {"model_loaded": True},
+            "acceptance": {"pass": False, "checks": {}},
+        },
+    )
+    args = cli_mod.build_parser().parse_args(["evaluate", "--report-only"])
+    assert cli_mod._cmd_evaluate(args) == 0

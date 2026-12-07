@@ -1,76 +1,42 @@
-# Real Data Sources Catalog — Weld Defect Radiographs
+# کاتالوگ داده‌های واقعی و حاکمیت داده
 
-This directory holds **real** radiograph datasets for the project, alongside the
-internal Sate Mazandaran Gas archive. The machine-readable catalog is
-[`sources.yaml`](./sources.yaml); it is consumed by
-[`scripts/download_data.py`](../../scripts/download_data.py).
+این پوشه مسیرهای تأمین داده را ثبت می‌کند. **ثبت منبع، معادل دانلود، مجوز تجاری یا اعتبارسنجی صنعتی نیست.** اسکریپت `scripts/download_data.py` کاتالوگ `sources.yaml` را می‌خواند.
 
-> ⚠️ **Never commit real images to git.** The repository `.gitignore` excludes
-> `data/raw/*`, `data/processed/*`, and `data/synthetic/*.png`. Only this
-> README, `sources.yaml`, and `.gitkeep` are tracked.
+## منابع و وضعیت دسترسی
 
-## 1. Verified open / academic datasets
+| منبع | نوع | روش دریافت در این نسخه | ملاحظات |
+|---|---|---|---|
+| RIAWELC | رادیوگرافی، ۴ کلاس | دریافت دستی از مخزن رسمی | مقاله معرفی‌کننده CC BY 4.0 است؛ شرایط بازاستفاده مجموعه و انتساب را ثبت کنید. |
+| Roboflow weld-defect-detection | تصویر/برچسب تشخیص | Roboflow API | کلید API و بررسی مجوز همان نسخه لازم است. |
+| Mendeley Weld defect identification | X-ray | دریافت دستی | صفحه منبع و مجوز نسخه دانلودی بررسی شود. |
+| Hugging Face admin1523 | رادیوگرافی | دریافت دستی | مجوز وابسته به کارت داده است؛ پیش از استفاده بررسی شود. |
+| GDXray | رادیوگرافی X-ray | دریافت دستی | حجم/کلاس جوش محدود؛ شرایط استفاده و تجاری‌سازی جداگانه بررسی شود. |
+| آرشیو شرکت گاز مازندران | داده واقعی کارفرما | فقط پس از توافق و تحویل امن | محرمانه؛ هرگز در Git یا artifact عمومی ذخیره نشود. |
 
-| # | Source | Kind | Size | License | URL |
-|---|--------|------|------|---------|-----|
-| 1 | **RIAWELC** (Totino et al., 2023) | radiographs | 24,407 images | CC BY 4.0 | https://doi.org/10.1016/j.dib.2023.109760 |
-| 2 | **Roboflow Universe — "weld defect detection"** | object-detection | CC BY 4.0 | https://universe.roboflow.com/xray-dui1c/weld-defect-detection-yf4kg |
-| 3 | **Mendeley — "Weld defect identification"** | X-ray images | CC BY | https://www.mendeley.com/catalogue/f920550a-65ca-36fe-82e5-28dc4b93f821 |
-| 4 | **HuggingFace — `admin1523/Weld-defect-detection-datasets`** | radiographs | see card | https://huggingface.co/datasets/admin1523/Weld-defect-detection-datasets |
+## RIAWELC — benchmark خارجی
 
-### RIAWELC (primary external benchmark)
-Totino, B. et al. (2023). *RIAWELC: A Novel Dataset of Radiographic Images for
-Welding Defect Classification.* **Data in Brief**, doi:10.1016/j.dib.2023.109760.
-- 24,407 radiographic images; classes include lack of penetration, cracks,
-  porosity — directly comparable to the project's class catalogue.
-- Used as the **external benchmark** for generalization claims (BRS §6).
+- مخزن رسمی: https://github.com/stefyste/RIAWELC
+- مقاله معرفی مجموعه: Totino, Spagnolo & Perri, *RIAWELC: A Novel Dataset of Radiographic Images for Automatic Weld Defects Classification*, DOI: https://doi.org/10.53375/ijecer.2023.320
+- مشخصات اعلام‌شده در مخزن: 24,407 تصویر PNG خاکستری 224×224، با کلاس‌های lack of penetration، porosity، crack و no defect.
+- مقاله مرتبط WelDeNet: https://doi.org/10.1016/j.mfglet.2022.11.006
 
-### Roboflow Universe — "weld defect detection"
-- CC BY 4.0; downloadable via the Roboflow API (`ROBOFLOW_API_KEY` env var).
-- Object-detection format; we use the per-class folder export for the
-  classification pipeline.
+RIAWELC برای benchmark طبقه‌بندی patch مناسب است؛ به‌تنهایی داده‌ای برای اثبات تشخیص مکانی/segmentation یا تعمیم به تجهیزات و رویه‌های شرکت گاز مازندران نیست. مقاله معرفی‌کننده تحت CC BY 4.0 منتشر شده، اما مجوز و انتساب داده را پیش از هر بازتوزیع یا استفاده تجاری مستند کنید.
 
-## 2. Internal source (agreement-gated)
+## جریان دریافت
 
-### Sate Mazandaran Gas NDT archive
-- **Proprietary.** Supplied by the Licensee under the project data-sharing
-  protocol (see [`docs/DataDictionary.md`](../../docs/DataDictionary.md) §3
-  and [`docs/LabelingProtocol.md`](../../docs/LabelingProtocol.md)).
-- Covers the Licensee's own pipeline radiographs (DICOM/PNG) and NDT reports
-  for the segments in scope.
-- **NOT auto-downloaded.** Export images + a `manifest.csv`
-  (`image,label,group,segment,pipeline_id,date`) into
-  `data/raw/sate_mazandaran_gas/`, then run
-  `python scripts/prepare_data.py --raw data/raw/sate_mazandaran_gas --processed data/processed`.
+1. `python scripts/download_data.py --list`
+2. برای منبع Roboflow، `ROBOFLOW_API_KEY` را فقط در secret محلی/CI قرار دهید.
+3. منابع `manual` را از پیوند رسمی دریافت و در `data/raw/<source>/` استخراج کنید.
+4. مجوز، نسخه، تاریخ دریافت، checksum و citation را در manifest ثبت کنید.
+5. `python scripts/prepare_data.py --raw data/raw/<source> --processed data/processed`
 
-## 3. Acquisition workflow (CMMI ML5 — OPF/OPP traceable)
+## داده داخلی کارفرما
 
-```
-sources.yaml ──► scripts/download_data.py ──► data/raw/<source>/
-                                                       │
-                                                       ▼
-                              scripts/prepare_data.py  (preprocess + split)
-                                                       │
-                                                       ▼
-                                   data/processed/{images,train,val,test}.csv
-                                                       │
-                                                       ▼
-                                   weld_defect.train  (MLflow-tracked)
-```
+داده داخلی تنها پس از توافق مکتوب درباره هدف استفاده، دامنه خطوط/پروژه، نوع NDT، محرمانگی، مدت نگهداری، دسترسی و مجوز آموزش دریافت شود. فایل‌ها خارج از Git در storage کنترل‌شده قرار گیرند. شناسه‌های خط/جوش در manifest پژوهشی pseudonymize شوند.
 
-1. `python scripts/download_data.py --list` — print the catalog.
-2. `python scripts/download_data.py --sources roboflow` — fetch one source.
-   (`--sources all` tries every source; manual sources create a placeholder dir.)
-3. For the internal archive, place files under `data/raw/sate_mazandaran_gas/`.
-4. `python scripts/prepare_data.py --raw data/raw/<src> --processed data/processed`
-   → produces preprocessed PNGs + stratified-group train/val/test splits +
-   a `data_profile.json` (imbalance ratio, missing-image count) for OPP/QPM.
+## ممنوعیت‌ها
 
-## 4. Data governance
-
-- All external datasets are used under their stated CC BY / academic licenses;
-  the source paper is cited in any derivative report.
-- The internal archive is treated as **confidential**; access is logged and
-  role-based (see [`docs/SRS.md`](../../docs/SRS.md) §5.6 — security).
-- Real images are excluded from git and from MLflow artifacts by default;
-  only metrics, manifests (without pixel data), and model weights are tracked.
+- تصویر واقعی، گزارش NDT، شناسه خط/جوش یا اطلاعات حساس را commit نکنید.
+- از synthetic data برای ادعای دقت میدانی استفاده نکنید.
+- کلاس‌ها را بدون تأیید کارشناس NDT با هم ادغام نکنید.
+- استفاده تجاری از هر مجموعه را صرفاً بر اساس قابل‌دانلود بودن مجاز فرض نکنید.
