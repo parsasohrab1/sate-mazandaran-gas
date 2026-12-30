@@ -52,3 +52,5 @@ Macro-F1، class-wise precision/recall، به‌ویژه recall ترک، confusi
 - Keep the four-class RIAWELC benchmark separate from the six-class customer acceptance test; do not map lack_of_penetration to lack_of_fusion. Require independent NDT review and an authorized external customer holdout for field validation.
 - GDXray [provider terms](https://domingomery.ing.uc.cl/material/gdxray/) restrict it to research/education and forbid commercial use and redistribution; exclude from commercial training.
 - Synthetic one-epoch CI only checks train/eval/serve plumbing and reports actual configured BRS gates independently. Neither a green smoke run nor a public benchmark establishes TRL 5.
+
+- Serving smoke opts into strict checkpoint validation. Production still has a permissive legacy checkpoint fallback and may build a different ensemble configuration; before pilot/deploy require exact architecture/member metadata, strict matching weights, and degraded-mode handling that prevents untrained inferences from being interpreted as valid predictions.

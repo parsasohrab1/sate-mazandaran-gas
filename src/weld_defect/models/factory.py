@@ -124,6 +124,7 @@ def load_model(
     num_classes: int = 6,
     map_location: str | torch.device = "cpu",
     members: list[str] | None = None,
+    strict: bool = False,
 ) -> nn.Module:
     """Load a model from a checkpoint.
 
@@ -133,6 +134,7 @@ def load_model(
         num_classes: Number of classes.
         map_location: Device to map tensors to.
         members: For ensemble — member architecture names.
+        strict: Reject missing and unexpected checkpoint keys without fallback.
 
     Returns:
         Loaded model in eval mode.
@@ -155,7 +157,9 @@ def load_model(
     # the checkpoint was saved with a slightly different head).
     try:
         model.load_state_dict(state, strict=True)
-    except Exception:
+    except RuntimeError:
+        if strict:
+            raise
         model.load_state_dict(state, strict=False)
 
     model.eval()

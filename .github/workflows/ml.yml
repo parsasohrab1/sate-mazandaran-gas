@@ -109,15 +109,34 @@ jobs:
       - name: Serve smoke test
         run: |
           export MODEL_CHECKPOINT="$PWD/models/ci-smoke/custom_cnn_best.pt"
-          export MODEL_ARCHITECTURE=custom_cnn MODEL_INPUT_SIZE=96 MODEL_DEVICE=cpu
+          export MODEL_ARCHITECTURE=custom_cnn MODEL_INPUT_SIZE=96 MODEL_DEVICE=cpu MODEL_STRICT_CHECKPOINT=1
           test -s "$MODEL_CHECKPOINT"
           # The loader must not silently accept partial weights.
           python - <<'PY'
-          import os, torch
-          from weld_defect.models.factory import build_model
+          import os, tempfile, torch
+          from pathlib import Path
+          from weld_defect.models.factory import load_model
+          from weld_defect.predict import WeldPredictor
           checkpoint = torch.load(os.environ["MODEL_CHECKPOINT"], map_location="cpu", weights_only=True)
           assert checkpoint["architecture"] == "CustomCNN"
-          build_model("custom_cnn", pretrained=False).load_state_dict(checkpoint["state_dict"], strict=True)
+          load_model(os.environ["MODEL_CHECKPOINT"], architecture="custom_cnn", strict=True)
+          # Regression: incomplete and wrong-shaped weights must never qualify as loaded.
+          with tempfile.TemporaryDirectory() as directory:
+              state = checkpoint["state_dict"]
+              key = next(name for name, value in state.items() if value.ndim > 1)
+              variants = [{name: value for name, value in state.items() if name != key},
+                          {**state, key: state[key][:1]}]
+              for idx, bad_state in enumerate(variants):
+                  broken = Path(directory) / f"bad-{idx}.pt"
+                  torch.save({"state_dict": bad_state}, broken)
+                  try:
+                      load_model(broken, architecture="custom_cnn", strict=True)
+                  except RuntimeError:
+                      pass
+                  else:
+                      raise AssertionError("Invalid checkpoint was accepted")
+                  predictor = WeldPredictor(broken, architecture="custom_cnn", strict_checkpoint=True)
+                  assert predictor.model_loaded is False
           PY
           uvicorn weld_defect.api.app:app --host 127.0.0.1 --port 8000 > /tmp/serve.log 2>&1 &
           server_pid=$!
@@ -152,7 +171,7 @@ jobs:
           # Verify served probabilities match independent inference from the exact fresh checkpoint.
           import cv2
           predictor = WeldPredictor(checkpoint_path=os.environ["MODEL_CHECKPOINT"],
-                                    architecture="custom_cnn", input_size=96, device="cpu")
+                                    architecture="custom_cnn", input_size=96, device="cpu", strict_checkpoint=True)
           assert predictor.model_loaded
           expected = predictor.predict(cv2.imread(str(fixture), cv2.IMREAD_UNCHANGED))
           assert expected["predicted_class"] == result["predicted_class"]
