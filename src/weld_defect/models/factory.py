@@ -124,6 +124,7 @@ def load_model(
     num_classes: int = 6,
     map_location: str | torch.device = "cpu",
     members: list[str] | None = None,
+    *,
     strict: bool = False,
 ) -> nn.Module:
     """Load a model from a checkpoint.
