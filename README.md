@@ -127,7 +127,7 @@ python scripts/prepare_data.py --raw data/synthetic --processed data/processed
 
 | منبع | نوع | لایسنس |
 |------|------|--------|
-| RIAWELC (Totino et al., 2023) | ۲۴٬۴۰۷ رادیوگرافی | CC BY 4.0 |
+| RIAWELC (Totino et al., 2023) | ۲۴٬۴۰۷ قطعه تصویر رادیوگرافی | مجوز مقاله CC BY 4.0؛ مجوز تصاویر نیازمند تأیید |
 | Roboflow "weld defect detection" | object-detection | CC BY 4.0 |
 | Mendeley "Weld defect identification" | X-ray | CC BY |
 | HuggingFace `admin1523/...` | رادیوگرافی | متغیر |

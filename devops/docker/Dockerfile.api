@@ -21,6 +21,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     MLFLOW_TRACKING_URI=http://mlflow:5000
 WORKDIR /app
 
+# Apply available Debian security updates before scanning the runtime image.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
+
 # Install only runtime wheels (no build toolchain in final image)
 COPY --from=builder /wheels /wheels
 RUN pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels

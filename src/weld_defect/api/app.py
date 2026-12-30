@@ -59,6 +59,7 @@ def create_app(checkpoint_path: str | None = None) -> FastAPI:
         checkpoint_path=ckpt if ckpt else None,
         architecture=os.environ.get("MODEL_ARCHITECTURE", "ensemble"),
         device=os.environ.get("MODEL_DEVICE", "cpu"),
+        input_size=int(os.environ.get("MODEL_INPUT_SIZE", "224")),
     )
 
     app = FastAPI(

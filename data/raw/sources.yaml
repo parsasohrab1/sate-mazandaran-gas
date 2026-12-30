@@ -6,7 +6,9 @@ sources:
     license: "CC BY 4.0 for the dataset-introduction article; verify dataset redistribution and attribution terms"
     url: "https://github.com/stefyste/RIAWELC"
     paper_url: "https://doi.org/10.53375/ijecer.2023.320"
-    note: "24,407 grayscale 224x224 radiographic patches; four labels: lack_of_penetration, porosity, crack, no_defect. Classification benchmark, not localization ground truth."
+    status: blocked_pending_image_license_and_group_audit
+    duplication_report: "https://github.com/stefyste/RIAWELC/issues/2"
+    note: "24,407 grayscale 224x224 radiographic patches; upstream issue reports all 2,443 original test patches duplicated in train. Audit by original radiograph/weld ID, remove cross-split exact and near duplicates, document counts and image license. Four classes only; not six-class pipeline acceptance."
   roboflow:
     kind: roboflow
     license: "CC BY 4.0 as currently listed in project documentation; re-check the selected version"
@@ -27,7 +29,9 @@ sources:
     note: "Manual review of dataset card and class mapping required before use."
   gdxray:
     kind: manual
-    license: "Verify upstream terms; no commercial-use assumption"
+    license: "Research and education only; redistribution and commercial use prohibited by provider"
+    license_url: "https://domingomery.ing.uc.cl/material/gdxray/"
+    status: excluded_from_commercial_training
     url: "https://github.com/computervision-xray-testing/GDXray"
     note: "Small weld subset; requires crop/annotation and modality-specific evaluation."
   sate_mazandaran_gas:

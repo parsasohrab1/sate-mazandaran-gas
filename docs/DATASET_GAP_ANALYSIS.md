@@ -45,3 +45,10 @@ Macro-F1، class-wise precision/recall، به‌ویژه recall ترک، confusi
 - G4: آزمون گروهی بدون leakage و تحلیل خطای بحرانی تکمیل.
 - G5: workflow کارشناس، audit trail، security و backup/restore تست شده.
 - G6: پایلوت کنترل‌شده در محیط مرتبط و گزارش تأییدشده کارفرما.
+
+## 7. RIAWELC: independent benchmark gate (blocked)
+- The [upstream issue #2](https://github.com/stefyste/RIAWELC/issues/2) reports duplication of all 2,443 original test patches in training. This is a reported finding; no image files were downloaded or independently hashed here.
+- Before acquiring any images, record provider terms and permission for the specific intended use, image version, source checksum, and attribution. An article CC BY license is not automatically an image license. Do not use the published default split for evaluation; recover original radiograph/weld IDs from authorized metadata and assign whole groups to one split only. Record reproducible seed, counts per split/class, verify no group overlap or byte-identical image hash overlap, and investigate visually near-duplicate crops before freezing the test split.
+- Keep the four-class RIAWELC benchmark separate from the six-class customer acceptance test; do not map lack_of_penetration to lack_of_fusion. Require independent NDT review and an authorized external customer holdout for field validation.
+- GDXray [provider terms](https://domingomery.ing.uc.cl/material/gdxray/) restrict it to research/education and forbid commercial use and redistribution; exclude from commercial training.
+- Synthetic one-epoch CI only checks train/eval/serve plumbing and reports actual configured BRS gates independently. Neither a green smoke run nor a public benchmark establishes TRL 5.
