@@ -12,6 +12,14 @@ on:
       - "scripts/generate_synthetic_data.py"
       - "scripts/prepare_data.py"
       - ".github/workflows/ml.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/weld_defect/**"
+      - "configs/**"
+      - "scripts/generate_synthetic_data.py"
+      - "scripts/prepare_data.py"
+      - ".github/workflows/ml.yml"
   schedule:
     - cron: "0 1 * * *"   # nightly
   workflow_dispatch:
@@ -58,7 +66,7 @@ jobs:
           # rewrite image paths already relative; ensure config points here
           PY
 
-      - name: Smoke-train (1 epoch, tiny ensemble members, CPU)
+      - name: Smoke-train (1 epoch, single CustomCNN, CPU)
         run: |
           python - <<'PY'
           import yaml, pathlib
@@ -71,7 +79,11 @@ jobs:
           cfg["data"]["train_split"] = "data/processed/train.csv"
           cfg["data"]["val_split"] = "data/processed/val.csv"
           cfg["data"]["test_split"] = "data/processed/test.csv"
-          cfg["model"]["members"] = ["custom_cnn"]   # tiny single-member for CPU CI
+          cfg["model"]["architecture"] = "custom_cnn"
+          cfg["model"]["pretrained"] = False
+          cfg["artifacts"]["export_dir"] = "models/ci-smoke"
+          cfg["artifacts"]["checkpoint_dir"] = "models/ci-smoke/checkpoints"
+          cfg["artifacts"]["export_formats"] = ["pt"]
           pathlib.Path("configs/train_ci.yaml").write_text(yaml.dump(cfg, allow_unicode=True), encoding="utf-8")
           PY
           python -m weld_defect.cli train --config configs/train_ci.yaml
@@ -81,25 +93,92 @@ jobs:
           python - <<'PY'
           import yaml, pathlib
           cfg = yaml.safe_load(pathlib.Path("configs/eval.yaml").read_text(encoding="utf-8"))
-          cfg["model"]["checkpoint"] = "models/ensemble_best.pt"
+          cfg["model"]["checkpoint"] = "models/ci-smoke/custom_cnn_best.pt"
+          cfg["model"]["architecture"] = "custom_cnn"
           cfg["model"]["input_size"] = 96
           cfg["data"]["test_split"] = "data/processed/test.csv"
           cfg["data"]["image_dir"] = "data/processed/images"
           cfg["data"]["batch_size"] = 16
-          # Loosen gates for the tiny CI smoke run (still recorded)
-          cfg["acceptance"]["min_f1_macro"] = 0.10
-          cfg["acceptance"]["min_recall_crack"] = 0.10
-          cfg["acceptance"]["min_precision_no_defect"] = 0.10
+          # Keep actual configured acceptance gates intact; report-only smoke cannot qualify field quality.
           pathlib.Path("configs/eval_ci.yaml").write_text(yaml.dump(cfg, allow_unicode=True), encoding="utf-8")
           PY
-          python -m weld_defect.cli evaluate --config configs/eval_ci.yaml
+          # CI validates that evaluation executes and loads the trained checkpoint.
+          # Synthetic smoke data are not a basis for the BRS field-quality acceptance gates.
+          python -m weld_defect.cli evaluate --config configs/eval_ci.yaml --report-only
 
       - name: Serve smoke test
         run: |
-          uvicorn weld_defect.api.app:app --host 0.0.0.0 --port 8000 &
-          sleep 8
-          curl -fsS http://localhost:8000/health | tee /tmp/health.json
-          python -c "import json,sys; d=json.load(open('/tmp/health.json')); sys.exit(0 if d['model_loaded'] else 1)"
+          export MODEL_CHECKPOINT="$PWD/models/ci-smoke/custom_cnn_best.pt"
+          export MODEL_ARCHITECTURE=custom_cnn MODEL_INPUT_SIZE=96 MODEL_DEVICE=cpu MODEL_STRICT_CHECKPOINT=1
+          test -s "$MODEL_CHECKPOINT"
+          # The loader must not silently accept partial weights.
+          python - <<'PY'
+          import os, tempfile, torch
+          from pathlib import Path
+          from weld_defect.models.factory import load_model
+          from weld_defect.predict import WeldPredictor
+          checkpoint = torch.load(os.environ["MODEL_CHECKPOINT"], map_location="cpu", weights_only=True)
+          assert checkpoint["architecture"] == "CustomCNN"
+          load_model(os.environ["MODEL_CHECKPOINT"], architecture="custom_cnn", strict=True)
+          # Regression: incomplete and wrong-shaped weights must never qualify as loaded.
+          with tempfile.TemporaryDirectory() as directory:
+              state = checkpoint["state_dict"]
+              key = next(name for name, value in state.items() if value.ndim > 1)
+              variants = [{name: value for name, value in state.items() if name != key},
+                          {**state, key: state[key][:1]}]
+              for idx, bad_state in enumerate(variants):
+                  broken = Path(directory) / f"bad-{idx}.pt"
+                  torch.save({"state_dict": bad_state}, broken)
+                  try:
+                      load_model(broken, architecture="custom_cnn", strict=True)
+                  except RuntimeError:
+                      pass
+                  else:
+                      raise AssertionError("Invalid checkpoint was accepted")
+                  predictor = WeldPredictor(broken, architecture="custom_cnn", strict_checkpoint=True)
+                  assert predictor.model_loaded is False
+          PY
+          uvicorn weld_defect.api.app:app --host 127.0.0.1 --port 8000 > /tmp/serve.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/serve.log' EXIT
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          python - <<'PY'
+          import json, math, os
+          from pathlib import Path
+          import pandas as pd
+          import httpx
+          from weld_defect import CLASS_NAMES
+          from weld_defect.predict import WeldPredictor
+          health = json.loads(Path("/tmp/health.json").read_text())
+          assert health["status"] == "ok" and health["model_loaded"] is True
+          assert health["model"] == "custom_cnn" and health["device"] == "cpu"
+          fixture = Path("data/processed/images") / Path(pd.read_csv("data/processed/test.csv").iloc[0]["image"]).name
+          with fixture.open("rb") as image:
+              response = httpx.post("http://127.0.0.1:8000/predict",
+                                    files={"file": (fixture.name, image, "image/png")}, timeout=30)
+          response.raise_for_status()
+          result = response.json()
+          assert result["image"] == fixture.name and result["decision_support_only"] is True
+          assert result["predicted_class"] in CLASS_NAMES
+          scores = {entry["class_name"]: entry["probability"] for entry in result["top_k"]}
+          assert set(scores) == set(CLASS_NAMES)
+          assert all(math.isfinite(p) and 0 <= p <= 1 for p in scores.values())
+          assert math.isclose(sum(scores.values()), 1, abs_tol=1e-5)
+          assert math.isclose(result["confidence"], max(scores.values()), abs_tol=1e-6)
+          # Verify served probabilities match independent inference from the exact fresh checkpoint.
+          import cv2
+          predictor = WeldPredictor(checkpoint_path=os.environ["MODEL_CHECKPOINT"],
+                                    architecture="custom_cnn", input_size=96, device="cpu", strict_checkpoint=True)
+          assert predictor.model_loaded
+          expected = predictor.predict(cv2.imread(str(fixture), cv2.IMREAD_UNCHANGED))
+          assert expected["predicted_class"] == result["predicted_class"]
+          for entry in expected["top_k"]:
+              assert math.isclose(scores[entry["class_name"]], entry["probability"], abs_tol=1e-5)
+          print("Synthetic checkpoint and fixture inference verified; not field acceptance.")
+          PY
 
       - name: Upload metrics artifact
         if: always()
@@ -109,4 +188,4 @@ jobs:
           path: |
             metrics/
             mlruns/
-            models/ensemble_best.pt
+            models/ci-smoke/custom_cnn_best.pt

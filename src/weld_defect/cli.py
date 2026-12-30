@@ -36,6 +36,12 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     for name, check in acceptance["checks"].items():
         status = "✓" if check["pass"] else "✗"
         print(f"  {status} {name}: {check['value']} (threshold: {check['threshold']})")
+    if not result["metrics"].get("model_loaded", False):
+        print("ERROR: checkpoint was not loaded; evaluation is invalid.")
+        return 2
+    if args.report_only:
+        print("Report-only mode: metrics were recorded; BRS acceptance gates remain visible but are not used as a CI smoke-test exit condition.")
+        return 0
     return 0 if acceptance["pass"] else 1
 
 
@@ -84,6 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_eval = sub.add_parser("evaluate", help="Evaluate a checkpoint")
     p_eval.add_argument("--config", default="configs/eval.yaml")
+    p_eval.add_argument(
+        "--report-only",
+        action="store_true",
+        help="Report metrics without failing on model-quality gates (use only for synthetic smoke tests).",
+    )
     p_eval.set_defaults(func=_cmd_evaluate)
 
     p_pred = sub.add_parser("predict", help="Single-image inference")

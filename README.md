@@ -127,7 +127,7 @@ python scripts/prepare_data.py --raw data/synthetic --processed data/processed
 
 | منبع | نوع | لایسنس |
 |------|------|--------|
-| RIAWELC (Totino et al., 2023) | ۲۴٬۴۰۷ رادیوگرافی | CC BY 4.0 |
+| RIAWELC (Totino et al., 2023) | ۲۴٬۴۰۷ قطعه تصویر رادیوگرافی | مجوز مقاله CC BY 4.0؛ مجوز تصاویر نیازمند تأیید |
 | Roboflow "weld defect detection" | object-detection | CC BY 4.0 |
 | Mendeley "Weld defect identification" | X-ray | CC BY |
 | HuggingFace `admin1523/...` | رادیوگرافی | متغیر |
@@ -138,6 +138,8 @@ python scripts/download_data.py --list              # نمایش کاتالوگ
 python scripts/download_data.py --sources roboflow  # دانلود یک منبع
 python scripts/prepare_data.py --raw data/raw/<src> --processed data/processed
 ```
+
+**وضعیت داده در نسخه فعلی:** وجود نام یک منبع در کاتالوگ به معنی دانلود یا اعتبارسنجی آن نیست. در این commit هیچ تصویر واقعی از آرشیو شرکت گاز مازندران در مخزن نگهداری نمی‌شود. پیش از ادعای عملکرد صنعتی، مجوز استفاده، نسخه داده، برچسب‌های کارشناسی و آزمون مستقل باید ثبت شوند. همچنین نگاشت کلاس‌های منابع عمومی به فرهنگ داده محصول در [تحلیل شکاف داده](docs/DATASET_GAP_ANALYSIS.md) مشخص شده است.
 
 ## CMMI ML5
 

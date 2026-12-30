@@ -16,7 +16,6 @@ from typing import Any
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 from . import CLASS_NAMES
 from .data.preprocess import PreprocessPipeline, preprocess_image
@@ -73,6 +72,8 @@ class WeldPredictor:
         class_names: list[str] | None = None,
         tta_enabled: bool = False,
         tta_transforms: list | None = None,
+        *,
+        strict_checkpoint: bool = False,
     ) -> None:
         self.input_size = input_size
         self.device = torch.device(device)
@@ -85,7 +86,7 @@ class WeldPredictor:
             try:
                 self.model = load_model(
                     checkpoint_path, architecture=architecture,
-                    num_classes=num_classes, map_location=self.device,
+                    num_classes=num_classes, map_location=self.device, strict=strict_checkpoint,
                 ).to(self.device)
                 self.model_loaded = True
                 self.architecture_name = architecture

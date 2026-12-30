@@ -21,9 +21,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install bandit[toml]
-      - run: bandit -r src -c pyproject.toml -f sarif -o bandit.sarif || true
-      - uses: github/codeql-action/upload-sarif@v3
-        with: { sarif_file: bandit.sarif }
+      - name: Bandit report (JSON)
+        run: bandit -r src -c pyproject.toml -f json -o bandit.json --exit-zero
+      - name: Upload Bandit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-security-report
+          path: bandit.json
 
   trivy:
     name: Trivy (image + fs)
@@ -39,14 +44,14 @@ jobs:
           tags: weld-defect-api:scan
           load: true
       - name: Trivy filesystem (repo)
-        uses: aquasecurity/trivy-action@0.20.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           ignore-unfixed: true
           severity: HIGH,CRITICAL
           exit-code: "1"
       - name: Trivy image
-        uses: aquasecurity/trivy-action@0.20.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: weld-defect-api:scan
           ignore-unfixed: true

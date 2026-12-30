@@ -13,12 +13,10 @@ Endpoints:
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
 from .. import CLASS_NAMES, CLASS_NAMES_FA
 from ..predict import SERVICE_VERSION, WeldPredictor
@@ -59,6 +57,8 @@ def create_app(checkpoint_path: str | None = None) -> FastAPI:
         checkpoint_path=ckpt if ckpt else None,
         architecture=os.environ.get("MODEL_ARCHITECTURE", "ensemble"),
         device=os.environ.get("MODEL_DEVICE", "cpu"),
+        input_size=int(os.environ.get("MODEL_INPUT_SIZE", "224")),
+        strict_checkpoint=os.environ.get("MODEL_STRICT_CHECKPOINT", "0") == "1",
     )
 
     app = FastAPI(
